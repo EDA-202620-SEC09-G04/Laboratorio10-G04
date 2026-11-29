@@ -2,11 +2,11 @@ from DataStructures.List import array_list as lt
 from DataStructures.Priority_queue import pq_entry as pqe
 
 def default_compare_lower_value(father_node, child_node):
-    return pqe.get_priority(father_node) < pqe.get_priority(child_node)
+    return pqe.get_priority(father_node) <= pqe.get_priority(child_node)
 
 
 def default_compare_higher_value(father_node, child_node):
-    return pqe.get_priority(father_node) > pqe.get_priority(child_node)
+    return pqe.get_priority(father_node) >= pqe.get_priority(child_node)
 
 
 def new_heap(is_min_pq=True):
@@ -25,16 +25,9 @@ def new_heap(is_min_pq=True):
     return heap
 
 
-def priority(my_heap, index1, index2):
-    
-    elements = my_heap["elements"]
-    pos1 = index1 - 1
-    pos2 = index2 - 1
-    entry1 = lt.get_element(elements, pos1)
-    entry2 = lt.get_element(elements, pos2)
+def priority(my_heap, parent, child):
     cmp_fn = my_heap["cmp_function"]
-    result = cmp_fn(entry1, entry2)
-    return result
+    return cmp_fn(parent, child)
 
 
 def exchange(my_heap, index1, index2):
@@ -52,12 +45,13 @@ def swim(my_heap, index):
     swim = True
     while pos > 1 and swim:
         parent_pos = pos // 2
-        is_parent_higher = priority(my_heap, parent_pos, pos)
-        if not is_parent_higher:
-            exchange(my_heap, pos, parent_pos)
-            pos = parent_pos
-        else:
+        parent = lt.get_element(my_heap["elements"], parent_pos - 1)
+        child = lt.get_element(my_heap["elements"], pos - 1)
+        if priority(my_heap, parent, child):
             swim = False
+        else:
+            exchange(my_heap, parent_pos, pos)
+            pos = parent_pos
     return my_heap
 
 
@@ -66,9 +60,8 @@ def insert(my_heap, priority, value):
     elements = my_heap["elements"]
     entry = pqe.new_pq_entry(priority, value)
     lt.add_last(elements, entry)
-    my_heap["size"] += 1
-    size = my_heap["size"]
-    swim(my_heap, size)
+    my_heap["size"] = lt.size(elements)
+    swim(my_heap, my_heap["size"])
     return my_heap
 
 
@@ -91,20 +84,21 @@ def sink(my_heap, pos):
     
     sink = True
     heap_size = size(my_heap)
-    max_parent_pos = heap_size // 2
-    while pos <= max_parent_pos and sink:
+    while pos*2 <= heap_size and sink:
         child_izq = 2 * pos
         child_der = child_izq + 1
         if child_der <= heap_size:
-            is_right_higher = priority(my_heap, child_der, child_izq)
-            if is_right_higher:
-                child_izq = child_der
-        is_child_higher = priority(my_heap, child_izq, pos)
-        if is_child_higher:
+            left_child = lt.get_element(my_heap["elements"], child_izq - 1)
+            right_child = lt.get_element(my_heap["elements"], child_der - 1)
+            if not priority(my_heap, left_child, right_child):
+                child_izq +=1
+        parent = lt.get_element(my_heap["elements"], pos - 1)
+        child = lt.get_element(my_heap["elements"], child_izq - 1)
+        if priority(my_heap, parent, child):
+            sink = False
+        else:
             exchange(my_heap, pos, child_izq)
             pos = child_izq
-        else:
-            sink = False
     return my_heap
 
 
@@ -118,7 +112,7 @@ def remove(my_heap):
         last_pos = size(my_heap)
         exchange(my_heap, 1, last_pos)
         lt.remove_last(elements)
-        my_heap["size"] -= 1
+        my_heap["size"] = lt.size(elements)
         if not is_empty(my_heap):
             sink(my_heap, 1)
     return res
@@ -130,7 +124,7 @@ def get_first_priority(my_heap):
     if not is_empty(my_heap):
         elements = my_heap["elements"]
         first_element = lt.get_element(elements, 0)
-        res = pqe.get_priority(first_element)
+        res = pqe.get_value(first_element)
     return res
 
 
